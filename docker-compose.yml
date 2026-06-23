@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+      - "8889:8889"
+      - "8189:8189/udp"
+    environment:
+      - MTX_WEBRTCADDITIONALHOSTS=127.0.0.1
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml
+
+  streaming-manager:
+    build:
+      context: ./streaming-manager
+    container_name: streaming-manager
+    ports:
+      - "8010:8000"
+    depends_on:
+      - mediamtx
