@@ -23,3 +23,9 @@ services:
       - "8010:8000"
     depends_on:
       - mediamtx
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 192.168.120.0/24

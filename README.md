@@ -42,34 +42,38 @@ Trình chủ xử lý và định tuyến các luồng truyền dẫn thời gia
 
 ---
 
-## 3. Cấu Hình Docker Tránh Xung Đột IP Camera (Lỗi kết nối Timeout)
+## 3. Xử lý Tránh Xung Đột IP Camera (Lỗi kết nối Timeout / No Route to Host)
 
 > [!IMPORTANT]
-> **Hiện tượng lỗi:** 
-> Nếu Camera trong mạng LAN/Wi-Fi của bạn có địa chỉ IP nằm trong dải `172.17.x.x` (ví dụ: `172.17.0.250`), khi container Docker cố gắng kết nối tới camera sẽ bị lỗi **Timeout** hoặc **Network Unreachable**. Nguyên nhân do Docker Desktop sử dụng dải mạng mặc định của card Bridge trùng khớp với dải mạng của camera khiến gói tin không định tuyến ra ngoài card mạng vật lý được.
+> **Nguyên nhân lỗi:**
+> Nếu Camera trong mạng LAN/Wi-Fi của bạn có địa chỉ IP nằm trong dải `172.17.x.x` (ví dụ: `172.17.0.250`), khi container Docker cố gắng kết nối tới camera sẽ bị lỗi **No route to host** hoặc **Timeout**. Do dải mạng mặc định của Docker Bridge hoặc dải mạng tự động của Docker Compose trùng với dải mạng camera, khiến gói tin không gửi được ra card mạng vật lý của máy tính.
 
-### Cách khắc phục bằng cách cấu hình lại Docker Subnet:
-1. Mở giao diện **Docker Desktop**.
-2. Click vào biểu tượng **Settings** (hình bánh răng ở góc trên bên phải).
-3. Chọn thẻ **Docker Engine** từ menu bên trái.
-4. Trong ô cấu hình JSON, tìm hoặc thêm cấu hình tham số mạng `bip` để đổi dải mạng Docker Bridge sang dải khác (ví dụ: `192.168.250.1/24`):
+### Giải pháp 1: Sử dụng cấu hình Subnet riêng trong docker-compose (Đã tích hợp sẵn)
+Chúng tôi đã thêm trực tiếp cấu hình dải mạng `192.168.120.0/24` cho mạng default của dự án trong tệp `docker-compose.yml`:
+```yaml
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 192.168.120.0/24
+```
+Việc này buộc Docker Compose tạo một mạng nội bộ riêng cho dự án nằm ngoài dải `172.17.x.x`, giải quyết triệt để xung đột IP mà không cần bạn phải cấu hình hệ thống Docker Desktop toàn cục.
+
+### Giải pháp 2: Thay đổi dải mạng mặc định (bip) của Docker (Nếu giải pháp 1 chưa đủ)
+Nếu bạn vẫn gặp lỗi kết nối với dải `172.17.x.x` ở các dự án khác:
+1. Mở giao diện **Docker Desktop** -> **Settings** (biểu tượng bánh răng) -> **Docker Engine**.
+2. Thêm hoặc thay đổi cấu hình `bip` trong tệp cấu hình JSON để đổi dải mạng mặc định của Docker Bridge (ví dụ: `192.168.250.1/24`):
    ```json
    {
-     "builder": {
-       "gc": {
-         "defaultKeepStorage": "20GB",
-         "enabled": true
-       }
-     },
      "bip": "192.168.250.1/24"
    }
    ```
-5. Click **Apply & restart** để Docker áp dụng cấu hình mới.
-6. Mở **PowerShell** hoặc **Command Prompt** với quyền quản trị viên (Run as Administrator) và gõ lệnh sau để tắt hoàn toàn hệ thống ảo hóa WSL2:
+3. Click **Apply & restart**.
+4. Mở **PowerShell** với quyền Administrator và chạy lệnh sau để tắt ảo hóa WSL2:
    ```bash
    wsl --shutdown
    ```
-7. Khởi động lại Docker Desktop. Từ lúc này, các container sẽ kết nối mượt mà tới camera IP của bạn mà không bị xung đột.
+5. Khởi động lại Docker Desktop.
 
 ---
 
