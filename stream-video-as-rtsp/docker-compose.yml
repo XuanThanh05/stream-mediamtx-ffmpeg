@@ -1,0 +1,11 @@
+services:
+  rtsp-streamer:
+    build: .
+    container_name: rtsp-streamer
+    ports:
+      - "8555:8554"  # RTSP (Chuyen sang 8555 de khong trung voi du an chinh)
+      - "8887:8888"  # HLS (Chuyen sang 8887 de khong trung voi du an chinh)
+      - "8886:8889"  # WebRTC (Chuyen sang 8886 de khong trung voi du an chinh)
+    volumes:
+      - C:/Users/default.LAPTOP-PTP9VI01/Videos/Captures:/videos:ro
+    restart: unless-stopped
